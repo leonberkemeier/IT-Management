@@ -18,11 +18,13 @@ The architecture features a full web fleet receiving simulated, cyclical traffic
 |  |  | Availability Zone A   |                    | Availability Zone B      |  |  |
 |  |  |                       |                    |                          |  |  |
 |  |  |  [ Public Subnet 1 ]  |                    |   [ Public Subnet 2 ]    |  |  |
+|  |  |   +---------------+   |                    |                          |  |  |
+|  |  |   | Simulation EC2|============================>| HTTP (:80)          |  |  |
+|  |  |   | (Load Gen)    |   |                    |    v                     |  |  |
 |  |  |   +---------------+   |                    |    +---------------+     |  |  |
-|  |  |   | Simulation EC2|============================>|               |     |  |  |
-|  |  |   | (Load Gen)    |   |    HTTP (:80)      |    |   ALB Node 2  |     |  |  |
-|  |  |   +---------------+   |                    |    +---------------+     |  |  |
-|  |  |           |           |                    |          |               |  |  |
+|  |  |           |           |                    |    |   ALB Node 2  |     |  |  |
+|  |  |           | HTTP      |                    |    +---------------+     |  |  |
+|  |  |           | (:80)     |                    |          |               |  |  |
 |  |  |   +-------v-------+   |                    |          |               |  |  |
 |  |  |   |   ALB Node 1  |   |                    |          |               |  |  |
 |  |  |   +---------------+   |                    |          |               |  |  |
@@ -34,7 +36,7 @@ The architecture features a full web fleet receiving simulated, cyclical traffic
 |  |  |   | ASG Instance  |   |                    |    | ASG Instance  |     |  |  |
 |  |  |   | (Nginx)       |   |                    |    | (Nginx)       |     |  |  |
 |  |  |   +---------------+   |                    |    +---------------+     |  |  |
-|  |  |         | NAT Route   |                    |         | NAT Route      |  |  |
+|  |  |   | NAT GW Route  |   |                    |    | NAT GW Route  |     |  |  |
 |  |  +-----------------------+                    +--------------------------+  |  |
 |  +-----------------------------------------------------------------------------+  |
 |                                                                                   |
@@ -47,7 +49,12 @@ The architecture features a full web fleet receiving simulated, cyclical traffic
 
 ## Architecture Modules
 
-The codebase is organized into three distinct Terraform modules:
+### How It Scales (Reactive vs. Predictive)
+As configured currently, the Auto Scaling Group (ASG) spans multiple Availability Zones to ensure **High Availability**, establishing a minimum of `2` and a maximum of `5` instances.
+
+However, to demonstrate **Predictive Scaling**, we rely on the specific architecture of the `simulation` module. Because the custom cron-driven script strictly limits traffic using cyclical sine wave mathematics, the CloudWatch Dashboard establishes highly predictable historical datasets (`RequestCounts` and `CPUUtilization`).
+
+Once you add an AWS **Predictive Scaling Policy** to the ASG, AWS uses Machine Learning to analyze this dashboard data. Over a few days, it will recognize the mathematical "day/night" and "weekend" patterns. It will then automatically pre-provision EC2 instances *before* the sine wave traffic hits its peak, transitioning you from a *Reactive* architecture (waiting for lag/CPU thresholds) to a *Predictive* architecture (staying ahead of the curve).
 
 ### 1. Infrastructure Module (`modules/infrastructure`)
 Acts as the **Target System**. It provisions:
