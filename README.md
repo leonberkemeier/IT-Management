@@ -6,6 +6,45 @@ This project provides a modular Terraform configuration to build a reference arc
 
 The architecture features a full web fleet receiving simulated, cyclical traffic patterns. By viewing the generated CloudWatch Dashboard, you can observe the direct correlation between incoming request surges and compute utilization, paving the way for Predictive Scaling policies.
 
+### Architecture Diagram
+
+```text
++-----------------------------------------------------------------------------------+
+|                                 AWS Cloud                                         |
+|                                                                                   |
+|  +-----------------------------------------------------------------------------+  |
+|  |                              VPC (10.0.0.0/16)                              |  |
+|  |  +-----------------------+                    +--------------------------+  |  |
+|  |  | Availability Zone A   |                    | Availability Zone B      |  |  |
+|  |  |                       |                    |                          |  |  |
+|  |  |  [ Public Subnet 1 ]  |                    |   [ Public Subnet 2 ]    |  |  |
+|  |  |   +---------------+   |                    |    +---------------+     |  |  |
+|  |  |   | Simulation EC2|============================>|               |     |  |  |
+|  |  |   | (Load Gen)    |   |    HTTP (:80)      |    |   ALB Node 2  |     |  |  |
+|  |  |   +---------------+   |                    |    +---------------+     |  |  |
+|  |  |           |           |                    |          |               |  |  |
+|  |  |   +-------v-------+   |                    |          |               |  |  |
+|  |  |   |   ALB Node 1  |   |                    |          |               |  |  |
+|  |  |   +---------------+   |                    |          |               |  |  |
+|  |  +-----------|-----------+                    +----------|---------------+  |  |
+|  |              |                                           |                  |  |
+|  |  +-----------v-----------+                    +----------v---------------+  |  |
+|  |  |  [ Private Subnet 1]  |                    |  [ Private Subnet 2 ]    |  |  |
+|  |  |   +---------------+   |                    |    +---------------+     |  |  |
+|  |  |   | ASG Instance  |   |                    |    | ASG Instance  |     |  |  |
+|  |  |   | (Nginx)       |   |                    |    | (Nginx)       |     |  |  |
+|  |  |   +---------------+   |                    |    +---------------+     |  |  |
+|  |  |         | NAT Route   |                    |         | NAT Route      |  |  |
+|  |  +-----------------------+                    +--------------------------+  |  |
+|  +-----------------------------------------------------------------------------+  |
+|                                                                                   |
+|  +-----------------------------------------------------------------------------+  |
+|  |                           CloudWatch Dashboard                              |  |
+|  |    [ ALB Request Count Metrics ]       [ ASG CPU Utilization Metrics ]      |  |
+|  +-----------------------------------------------------------------------------+  |
++-----------------------------------------------------------------------------------+
+```
+
 ## Architecture Modules
 
 The codebase is organized into three distinct Terraform modules:
